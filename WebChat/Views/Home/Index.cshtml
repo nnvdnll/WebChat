@@ -1,0 +1,50 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<form action="" method="post">
+    <div class="mb-3">
+        <input type="text" class="form-control" name="message" id="message" />
+    </div>
+    <button class="btn btn-primary" id="sendBtn">Отправить</button>
+</form>
+
+
+<div id="messages">
+</div>
+
+<script>
+
+
+    const hubConnection = new signalR.HubConnectionBuilder()
+        .withUrl("/chat")
+        .build();
+
+
+     document.getElementById("sendBtn").addEventListener("click", function (e) {
+        const message = document.getElementById("message").value;
+        hubConnection.invoke("Send", message);
+
+        e.preventDefault();
+    });
+
+
+    // // // // // // // // // // // // // // // // // // // // //  $("sendBtn").on("click", function (e) {
+    // // // // // // // // // // // // // // // // // // // // //     e.preventDefault();
+
+    // // // // // // // // // // // // // // // // // // // // //     const message = $("#message").value;
+    // // // // // // // // // // // // // // // // // // // // //     hubConnection.invoke("Send", message);
+
+    // // // // // // // // // // // // // // // // // // // // //     e.preventDefault();
+    // // // // // // // // // // // // // // // // // // // // // });
+
+    hubConnection.on("SendMessage", function (data) {
+        console.log(data);
+
+            // ДАЛЬШЕ  после  КОТОРОЙ ПЕРЕСТАЛО РАББОТАТЬ
+        $('#messages').append("<p>" + data + "</p>")
+    });
+
+
+    hubConnection.start();
+</script>
