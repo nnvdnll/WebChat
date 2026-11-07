@@ -1,9 +1,19 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using WebChat.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+.AddCookie(options => //CookieAuthenticationOptions
+{
+    options.LoginPath = new PathString("/Account/Login");
+});
+
+builder.Services.AddAuthorization();
 
 
 builder.Services.AddSignalR();
@@ -19,7 +29,9 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
+
 
 app.MapControllerRoute(
     name: "default",

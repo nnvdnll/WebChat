@@ -1,14 +1,28 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 
-namespace WebChat.Hubs
+namespace WebChat.Hubs;
+
+public class ChatHub : Hub
 {
-    public class ChatHub : Hub
+    public async Task Send(string message)
     {
-        // Название метода "Send" должно точно совпадать с тем, что вызывается на клиенте
-        public async Task Send(string message)
+        var model = new
         {
-            // Эта строка рассылает полученное сообщение ВСЕМ подключенным клиентам (включая отправителя)
-            await this.Clients.All.SendAsync("SendMessage", message);
+            id = Guid.NewGuid().ToString(),
+            date = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"),
+            user = Context.User?.Identity?.Name ?? "Аноним",
+            message = message
+        };
+
+        await Clients.All.SendAsync("SendMessage", model);
+    }
+
+    public async Task Remove(string id)
+    {
+        // Проверяем, что запрос действительно от администратора (по ролям)
+        if (Context.User?.IsInRole("admin") == true)
+        {
+            await Clients.All.SendAsync("RemoveMessage", id);
         }
     }
 }

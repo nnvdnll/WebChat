@@ -4,47 +4,78 @@
 
 <form action="" method="post">
     <div class="mb-3">
-        <input type="text" class="form-control" name="message" id="message" />
+        <input type="text" class="form-control" name="username" id="username" placeholder="Имя пользователя" />
+    </div>
+    <button class="btn btn-primary" id="authBtn">Войти</button>
+</form>
+
+<form action="" method="post">
+    <div class="mb-3">
+        <input type="text" class="form-control" name="message" id="message" placeholder="Сообщение..." />
     </div>
     <button class="btn btn-primary" id="sendBtn">Отправить</button>
 </form>
 
-
-<div id="messages">
-</div>
+<div id="messages" class="mt-3"></div>
 
 <script>
-
+    var userInfo;
 
     const hubConnection = new signalR.HubConnectionBuilder()
         .withUrl("/chat")
         .build();
 
-
-     document.getElementById("sendBtn").addEventListener("click", function (e) {
-        const message = document.getElementById("message").value;
-        hubConnection.invoke("Send", message);
-
+    // 1. Авторизация
+    $('#authBtn').on("click", function (e) {
         e.preventDefault();
+        const username = $("#username").val();
+
+        $.post('/auth', { username }, async function (data) {
+            console.log(data);
+            userInfo = data;
+
+            if (hubConnection.state === signalR.HubConnectionState.Connected) {
+                await hubConnection.stop();
+            }
+            hubConnection.start();
+        });
     });
 
+    // 2. Отправка сообщения
+    $("#sendBtn").on("click", function (e) {
+        e.preventDefault();
+        const message = $("#message").val();
+        hubConnection.invoke("Send", message);
+        $("#message").val("");
+    });
 
-    // // // // // // // // // // // // // // // // // // // // //  $("sendBtn").on("click", function (e) {
-    // // // // // // // // // // // // // // // // // // // // //     e.preventDefault();
+    // 3. Обработка клика по кнопке удаления (.remove) как у преподавателя
+    $(document).on('click', '.remove', function (e) {
+        e.preventDefault();
+        var elem = $(this);
+        hubConnection.invoke("Remove", elem.data('id'));
+    });
 
-    // // // // // // // // // // // // // // // // // // // // //     const message = $("#message").value;
-    // // // // // // // // // // // // // // // // // // // // //     hubConnection.invoke("Send", message);
+    // 4. Получение команды на удаление сообщения от сервера
+    hubConnection.on("RemoveMessage", function (uuid) {
+        console.log("Удаляю сообщение ", uuid);
+        var elem = $('#' + uuid);
+        if (elem.length == 1) {
+            elem.remove();
+        }
+    });
 
-    // // // // // // // // // // // // // // // // // // // // //     e.preventDefault();
-    // // // // // // // // // // // // // // // // // // // // // });
-
+    // 5. Получение сообщения от сервера с генерацией ссылки для админа
     hubConnection.on("SendMessage", function (data) {
         console.log(data);
-
-            // ДАЛЬШЕ  после  КОТОРОЙ ПЕРЕСТАЛО РАББОТАТЬ
-        $('#messages').append("<p>" + data + "</p>")
+        $('#messages').append(
+            "<p id='" + data.id + "'>" + 
+            data.date + " " + data.user + "<br />" + 
+            data.message + 
+            (userInfo?.role == "admin" ? '<br /><a href="#" data-id="' + data.id + '" class="remove">Удалить</a>' : "") + 
+            "</p>"
+        );
     });
-
 
     hubConnection.start();
 </script>
